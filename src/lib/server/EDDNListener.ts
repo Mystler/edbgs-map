@@ -149,6 +149,9 @@ export async function processPPJournalMessage(data: EDDNJournalMessage): Promise
     }
     data.PowerplayStateControlProgress -= 4294967295 / scale;
   }
+  // Reject acq data with faulty conflict progress
+  if (data.PowerplayConflictProgress && data.PowerplayConflictProgress.some((x) => x.ConflictProgress === undefined))
+    return false;
   // Prune data down to PP target data in Spansh Format
   const ppData: SpanshDumpPPData = {
     date: data.timestamp,
