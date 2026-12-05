@@ -13,35 +13,45 @@ import {
 import { type SpanshDumpPPData } from "../SpanshAPI";
 import { logSnipe } from "./DB";
 import { closeTo, equals } from "#lib/Helpers.ts";
+import * as v from "valibot";
 
-interface EDDNMessage {
-  $schemaRef: string;
-  header: EDDNMessageHeader;
-  message: unknown;
-}
+const EDDNMessageSchema = v.object({
+  $schemaRef: v.string(),
+  header: v.object({
+    uploaderID: v.string(),
+    softwareName: v.string(),
+    softwareVersion: v.string(),
+    gameversion: v.string(),
+  }),
+  message: v.unknown(),
+});
 
-interface EDDNMessageHeader {
-  uploaderId: string;
-  softwareName: string;
-  softwareVersion: string;
-  gameversion?: string;
-}
+const EDDNJournalMessageSchema = v.object({
+  event: v.string(),
+});
 
-interface EDDNJournalMessage {
-  timestamp: string;
-  event: string;
-  StarPos?: [number, number, number];
-  StarSystem: string;
-  SystemAddress: number;
-  ControllingPower?: string;
-  Powers?: string[];
-  PowerplayState?: string;
-  PowerplayStateControlProgress?: number;
-  PowerplayStateReinforcement?: number;
-  PowerplayStateUndermining?: number;
-  PowerplayConflictProgress?: { Power: string; ConflictProgress: number }[];
-  Population?: number;
-}
+const EDDNPowerplayMessageSchema = v.object({
+  event: v.union([v.literal("FSDJump"), v.literal("Location")]),
+  timestamp: v.pipe(v.string(), v.isoTimestamp()),
+  StarPos: v.pipe(v.array(v.number()), v.length(3)),
+  StarSystem: v.string(),
+  SystemAddress: v.number(),
+  ControllingPower: v.optional(v.string()),
+  Powers: v.optional(v.array(v.string())),
+  PowerplayState: v.optional(v.string()),
+  PowerplayStateControlProgress: v.optional(v.number()),
+  PowerplayStateReinforcement: v.optional(v.number()),
+  PowerplayStateUndermining: v.optional(v.number()),
+  PowerplayConflictProgress: v.optional(
+    v.array(
+      v.object({
+        Power: v.string(),
+        ConflictProgress: v.number(),
+      }),
+    ),
+  ),
+  Population: v.number(),
+});
 
 let running = false;
 let sock: Subscriber | undefined;
@@ -113,7 +123,10 @@ async function runEDDNListener() {
   for await (const [msg] of sock) {
     if (!msg) continue;
     lastMessage = new Date();
-    const eddn: EDDNMessage = JSON.parse(inflateSync(msg).toString());
+    const raw = JSON.parse(inflateSync(msg).toString());
+    const parsed = v.safeParse(EDDNMessageSchema, raw);
+    if (!parsed.success) continue;
+    const eddn = parsed.output;
     // Only listen to journal schema events
     if (eddn.$schemaRef !== "https://eddn.edcd.io/schemas/journal/1") continue;
     // Track and check for right game version
@@ -121,10 +134,17 @@ async function runEDDNListener() {
     if (eddn.header.gameversion !== requiredGameVersion) continue;
 
     // Regular journal event
-    const data = eddn.message as EDDNJournalMessage;
+    const message = v.safeParse(EDDNJournalMessageSchema, eddn.message);
+    if (!message.success) continue;
+
     // Ignore events that are not expected to contain PP data
-    if (data.event !== "FSDJump" && data.event !== "Location") continue;
-    await processPPJournalMessage(data);
+    if (message.output.event !== "FSDJump" && message.output.event !== "Location") continue;
+    const ppMessage = v.safeParse(EDDNPowerplayMessageSchema, eddn.message);
+    if (!ppMessage.success) {
+      console.log(`Validation failure for PP Journal Event: ${ppMessage.issues}`);
+      continue;
+    }
+    await processPPJournalMessage(ppMessage.output);
   }
   console.log("ZMQ runner exited! Restart initiating.");
 }
@@ -132,7 +152,9 @@ async function runEDDNListener() {
 /**
  * Process a Journal event with PP data. Returns true if good new data was processed as relevant and false if it was discarded.
  */
-export async function processPPJournalMessage(data: EDDNJournalMessage): Promise<boolean> {
+export async function processPPJournalMessage(
+  data: v.InferOutput<typeof EDDNPowerplayMessageSchema>,
+): Promise<boolean> {
   // Get event timestamp of the journal entry
   const date = new Date(data.timestamp);
   // Calculate latest PP tick, for re-use
@@ -149,9 +171,6 @@ export async function processPPJournalMessage(data: EDDNJournalMessage): Promise
     }
     data.PowerplayStateControlProgress -= 4294967295 / scale;
   }
-  // Reject acq data with faulty conflict progress
-  if (data.PowerplayConflictProgress && data.PowerplayConflictProgress.some((x) => x.ConflictProgress === undefined))
-    return false;
   // Prune data down to PP target data in Spansh Format
   const ppData: SpanshDumpPPData = {
     date: data.timestamp,
