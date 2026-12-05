@@ -4,6 +4,26 @@ import type { SpanshDumpPPData } from "#lib/SpanshAPI.js";
 import { logSnipe } from "#lib/server/DB.js";
 import { deleteCache, setCache } from "#lib/server/ValkeyCache.js";
 
+async function messageTest({
+  event = "FSDJump",
+  timestamp = vi.getMockedSystemTime()?.toISOString() || "",
+  StarSystem = "PPDataTest",
+  SystemAddress = 1,
+  StarPos = [0, 0, 0],
+  Population = 12345,
+  ...rest
+}: Partial<Parameters<typeof processPPJournalMessage>[0]>) {
+  return await processPPJournalMessage({
+    event,
+    timestamp,
+    StarSystem,
+    SystemAddress,
+    StarPos,
+    Population,
+    ...rest,
+  });
+}
+
 // Set up mocks to bypass Valkey and DB with implementations internal to the tests.
 vi.mock(import("#lib/server/ValkeyCache.js"), () => {
   const testCache: { [key: string]: string } = {};
@@ -40,12 +60,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Cache new system and discard outdated data", async () => {
     vi.setSystemTime(new Date("2026-02-11T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-11T10:00:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -55,12 +70,7 @@ describe("EDDN Powerplay Data Processing", () => {
       }),
     ).toBe(true);
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-11T09:00:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -72,12 +82,7 @@ describe("EDDN Powerplay Data Processing", () => {
   });
   test("Delta CP may not go down during cycle", async () => {
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-11T12:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -89,13 +94,8 @@ describe("EDDN Powerplay Data Processing", () => {
   });
   test("Delta CP may go up", async () => {
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
-        timestamp: "2026-02-11T12:05:00Z",
+      await messageTest({
+        timestamp: "2026-02-11T12:06:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
         PowerplayStateControlProgress: 0.5,
@@ -108,12 +108,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Delta CP may go down between cycles and log snipe", async () => {
     vi.setSystemTime(new Date("2026-02-18T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-18T12:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -127,12 +122,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Miniscule same tier EOC snipe not logged", async () => {
     vi.setSystemTime(new Date("2026-02-25T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-25T12:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -145,12 +135,7 @@ describe("EDDN Powerplay Data Processing", () => {
   });
   test("Mid-cycle UM snipe logged", async () => {
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-25T13:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -164,12 +149,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("EOC drop logged", async () => {
     vi.setSystemTime(new Date("2026-02-26T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-26T13:05:00Z",
         PowerplayState: "Unoccupied",
         PowerplayConflictProgress: [{ Power: "Aisling Duval", ConflictProgress: 0 }],
@@ -180,12 +160,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Previous control cache discarded", async () => {
     vi.setSystemTime(new Date("2026-02-26T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-26T13:10:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -199,12 +174,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Mid-cycle Acq snipe logged", async () => {
     vi.setSystemTime(new Date("2026-02-27T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-02-27T13:05:00Z",
         PowerplayState: "Unoccupied",
         PowerplayConflictProgress: [{ Power: "Aisling Duval", ConflictProgress: 1.11 }],
@@ -219,12 +189,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Acq old data logged if first", async () => {
     vi.setSystemTime(new Date("2026-03-06T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-06T13:05:00Z",
         PowerplayState: "Unoccupied",
         PowerplayConflictProgress: [{ Power: "Aisling Duval", ConflictProgress: 1.12 }],
@@ -234,12 +199,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Acquired control logged", async () => {
     vi.setSystemTime(new Date("2026-03-06T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-06T13:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -257,12 +217,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Acq cache bug discarded after control", async () => {
     vi.setSystemTime(new Date("2026-03-06T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-06T13:10:00Z",
         PowerplayState: "Unoccupied",
         PowerplayConflictProgress: [{ Power: "Aisling Duval", ConflictProgress: 0 }],
@@ -272,12 +227,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("EOC Reinforcement to fortified", async () => {
     vi.setSystemTime(new Date("2026-03-13T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-13T13:05:00Z",
         PowerplayState: "Fortified",
         ControllingPower: "Aisling Duval",
@@ -294,12 +244,7 @@ describe("EDDN Powerplay Data Processing", () => {
   });
   test("Control progress picked up", async () => {
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-13T14:05:00Z",
         PowerplayState: "Fortified",
         ControllingPower: "Aisling Duval",
@@ -316,12 +261,7 @@ describe("EDDN Powerplay Data Processing", () => {
   });
   test("Discard missing data when known control", async () => {
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-13T15:05:00Z",
       }),
     ).toBe(false);
@@ -332,12 +272,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Don't discard missing when first in new cycle", async () => {
     vi.setSystemTime(new Date("2026-03-20T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-20T15:05:00Z",
       }),
     ).toBe(true);
@@ -347,12 +282,7 @@ describe("EDDN Powerplay Data Processing", () => {
   });
   test("Cache acquisition", async () => {
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-20T16:05:00Z",
         PowerplayState: "Unoccupied",
         PowerplayConflictProgress: [{ Power: "Aisling Duval", ConflictProgress: 0.1 }],
@@ -365,12 +295,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Discard missing after acq progress", async () => {
     vi.setSystemTime(new Date("2026-03-20T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-03-20T17:05:00Z",
       }),
     ).toBe(false);
@@ -378,12 +303,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("EOC Snipe exploited drop cache bug CP when expected", async () => {
     vi.setSystemTime(new Date("2026-04-01T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-01T14:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -394,12 +314,7 @@ describe("EDDN Powerplay Data Processing", () => {
     ).toBe(true);
     vi.mocked(logSnipe).mockClear();
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-01T15:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -412,12 +327,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.setSystemTime(new Date("2026-04-02T20:00:00Z"));
     vi.mocked(logSnipe).mockClear();
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-02T14:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -430,12 +340,7 @@ describe("EDDN Powerplay Data Processing", () => {
     expect(vi.mocked(logSnipe).mock.lastCall![3]).toBeCloseTo(0);
     vi.mocked(logSnipe).mockClear();
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-02T14:06:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -450,12 +355,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("EOC Snipe exploited drop cache bug CP when unexpected", async () => {
     vi.setSystemTime(new Date("2026-04-15T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-15T14:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -467,12 +367,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.setSystemTime(new Date("2026-04-16T20:00:00Z"));
     vi.mocked(logSnipe).mockClear();
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-16T14:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -487,12 +382,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Discard last cycle cache bug across multiple control weeks", async () => {
     vi.setSystemTime(new Date("2026-04-23T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-23T14:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -505,12 +395,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.mocked(logSnipe).mockClear();
     // Seed new cycle at 0/0 10%. No snipe.
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-30T14:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -523,12 +408,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.mocked(logSnipe).mockClear();
     // Send cache bug data with CP that reverse calculate to last cycle start.
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-30T15:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -540,12 +420,7 @@ describe("EDDN Powerplay Data Processing", () => {
     expect(logSnipe).not.toHaveBeenCalled();
     // More valid data
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-30T16:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -558,12 +433,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.mocked(logSnipe).mockClear();
     // More cache bug data that should be discarded.
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-04-30T17:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -577,12 +447,9 @@ describe("EDDN Powerplay Data Processing", () => {
   test("Acquisition not allowed to go down over EOC", async () => {
     vi.setSystemTime(new Date("2026-05-06T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
+      await messageTest({
         StarSystem: "PPDataTest2",
         SystemAddress: 2,
-        StarPos: [0, 0, 0],
-        Population: 12345,
         timestamp: "2026-05-06T17:05:00Z",
         PowerplayState: "Unoccupied",
         PowerplayConflictProgress: [{ Power: "Aisling Duval", ConflictProgress: 0.5 }],
@@ -590,12 +457,9 @@ describe("EDDN Powerplay Data Processing", () => {
     ).toBe(true);
     vi.setSystemTime(new Date("2026-05-07T11:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
+      await messageTest({
         StarSystem: "PPDataTest2",
         SystemAddress: 2,
-        StarPos: [0, 0, 0],
-        Population: 12345,
         timestamp: "2026-05-07T10:05:00Z",
         PowerplayState: "Unoccupied",
         PowerplayConflictProgress: [{ Power: "Aisling Duval", ConflictProgress: 0 }],
@@ -606,12 +470,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.setSystemTime(new Date("2026-05-13T20:00:00Z"));
     // Process this first to seed cycle start data.
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-05-12T16:05:00Z",
         PowerplayState: "Fortified",
         ControllingPower: "Aisling Duval",
@@ -622,12 +481,7 @@ describe("EDDN Powerplay Data Processing", () => {
     ).toBe(true);
     // Send UM capped data
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-05-13T16:05:00Z",
         PowerplayState: "Fortified",
         ControllingPower: "Aisling Duval",
@@ -639,12 +493,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.mocked(logSnipe).mockClear();
     vi.setSystemTime(new Date("2026-05-14T11:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-05-14T10:05:00Z",
         PowerplayState: "Fortified",
         ControllingPower: "Aisling Duval",
@@ -659,12 +508,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("EOC UM Snipe accounts for progress cap", async () => {
     vi.setSystemTime(new Date("2026-05-20T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-05-20T16:05:00Z",
         PowerplayState: "Fortified",
         ControllingPower: "Aisling Duval",
@@ -677,12 +521,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.mocked(logSnipe).mockClear();
     vi.setSystemTime(new Date("2026-05-21T11:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-05-21T10:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -697,12 +536,7 @@ describe("EDDN Powerplay Data Processing", () => {
   test("EOC UM Snipe System Drop accounts for progress cap", async () => {
     vi.setSystemTime(new Date("2026-05-26T20:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-05-26T16:05:00Z",
         PowerplayState: "Exploited",
         ControllingPower: "Aisling Duval",
@@ -715,12 +549,7 @@ describe("EDDN Powerplay Data Processing", () => {
     vi.mocked(logSnipe).mockClear();
     vi.setSystemTime(new Date("2026-05-27T11:00:00Z"));
     expect(
-      await processPPJournalMessage({
-        event: "FSDJump",
-        StarSystem: "PPDataTest",
-        SystemAddress: 1,
-        StarPos: [0, 0, 0],
-        Population: 12345,
+      await messageTest({
         timestamp: "2026-05-27T10:05:00Z",
         PowerplayState: "Unoccupied",
         PowerplayConflictProgress: [{ Power: "Aisling Duval", ConflictProgress: 1 }],
