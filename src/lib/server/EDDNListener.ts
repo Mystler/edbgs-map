@@ -141,7 +141,9 @@ async function runEDDNListener() {
     if (message.output.event !== "FSDJump" && message.output.event !== "Location") continue;
     const ppMessage = v.safeParse(EDDNPowerplayMessageSchema, eddn.message);
     if (!ppMessage.success) {
-      console.log(`Validation failure for PP Journal Event: ${ppMessage.issues}`);
+      console.log(
+        `Validation failure for PP Journal Event (sent by ${eddn.header.softwareName} v${eddn.header.softwareVersion} for game version ${eddn.header.gameversion}): ${JSON.stringify(ppMessage.issues)}`,
+      );
       continue;
     }
     await processPPJournalMessage(ppMessage.output);
