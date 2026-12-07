@@ -1,4 +1,6 @@
 allowBuilds:
   better-sqlite3: true
-  sqlite3: true
   zeromq: true
+permissions:
+  "@sveltejs/vite-devtools-svelte":
+    skills: false
