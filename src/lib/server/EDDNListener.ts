@@ -465,18 +465,16 @@ export function checkForSnipe(
     }
     // Check movements around what should be a cycle tick
     if (
-      prevDataDate < lastPPTick ||
-      (currData.lastCycleStart &&
-        !equals(currStartBar, currData.lastCycleStart.startBar) &&
-        !equals(currStartBar, prevData.lastCycleStart?.startBar) &&
-        !equals(currStartBar, prevData.cycleStart?.startBar))
+      !equals(currStartBar, prevData.cycleStart?.startBar) &&
+      (prevDataDate < lastPPTick ||
+        (currData.lastCycleStart &&
+          !equals(currStartBar, currData.lastCycleStart.startBar) &&
+          !equals(currStartBar, prevData.lastCycleStart?.startBar)))
     ) {
       // Require prev cycle start data.
       if (!prevData.cycleStart) return false;
       const prevPPCS = calculatePPControlSegments(prevData);
       const currTotalStartCP = segmentPercentToTotalCP(currStartProgress, currStartTier);
-      // Require progress to be different so that late cycle updates are not seen as snipes when the start marker doesn't match the expected progress marker.
-      if (Math.abs(currPPCS.currentBar - prevPPCS.currentBar) < 0.0125) return false; // 5% progress difference
       // Ignore snipes above 25% that did less than 20% in the same tier
       if (
         prevData.cycleStart.startTier === currStartTier &&
