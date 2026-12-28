@@ -48,13 +48,13 @@
 
 <script lang="ts">
   let dashOffset = $state(0);
-  const { start, stop } = useTask(
+  let running = $state(false);
+  useTask(
     (delta) => {
       dashOffset -= delta / 20;
     },
-    { autoInvalidate: false },
+    { autoInvalidate: false, running: () => running },
   );
-  stop();
 
   let points = $derived(CurrentMeasurement.Points);
 </script>
@@ -69,7 +69,14 @@
 {/snippet}
 
 {#if points.length > 0}
-  <T.Mesh oncreate={() => start()} ondestroy={() => stop()}>
+  <T.Mesh
+    oncreate={() => {
+      running = true;
+    }}
+    ondestroy={() => {
+      running = false;
+    }}
+  >
     <MeshLineGeometry {points} />
     <MeshLineMaterial
       width={0.25}
