@@ -40,6 +40,8 @@
       ];
     }
 
+    // eslint-disable-next-line
+    // @ts-ignore: Temporary(?) bug in TS that cannot see the snippet name
     HUDSnippet = HUDInfo;
   }
 
