@@ -189,7 +189,7 @@
   <div class="flex items-start">
     <div class="flex w-full flex-col gap-2">
       {#each filteredEntries.slice(0, displayEntriesCount) as sphere (sphere.id64)}
-        {@const lastUpdate = new Date(sphere.date)}
+        {const lastUpdate = $derived(new Date(sphere.date))}
         <button
           type="button"
           onclick={() => {

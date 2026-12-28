@@ -339,8 +339,8 @@
   <div class="flex items-start">
     <div class="flex w-full flex-col gap-2">
       {#each sortedSystems.slice(0, displayEntriesCount) as system (system.id64)}
-        {@const lastUpdate = new Date(system.date)}
-        {@const cpDiff = (system.powerStateReinforcement ?? 0) - (system.powerStateUndermining ?? 0)}
+        {const lastUpdate = $derived(new Date(system.date))}
+        {const cpDiff = $derived((system.powerStateReinforcement ?? 0) - (system.powerStateUndermining ?? 0))}
         <button
           type="button"
           onclick={() => {
@@ -363,9 +363,9 @@
           ></div>
           <div class="grow text-left font-semibold">{system.name}</div>
           {#if system.powerStateControlProgress}
-            {@const controlData = calculatePPControlSegments(system)}
-            {@const { startProgress, startTier } = system.cycleStart || controlData}
-            {@const correctedSegmentProgress = getCorrectedSegmentProgress(controlData.totalCP, startTier)}
+            {const controlData = $derived(calculatePPControlSegments(system))}
+            {const { startProgress, startTier } = $derived(system.cycleStart || controlData)}
+            {const correctedSegmentProgress = $derived(getCorrectedSegmentProgress(controlData.totalCP, startTier))}
             <div class="flex flex-col">
               <span class={["font-semibold", cpDiff > 0 && "text-[#00a5ff]", cpDiff < 0 && "text-[#ff3632]"]}>
                 {cpDiff > 0 ? "+" : ""}{cpDiff.toLocaleString("en-US")}

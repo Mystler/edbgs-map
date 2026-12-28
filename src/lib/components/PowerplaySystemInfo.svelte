@@ -30,12 +30,12 @@
 
 {#if data?.controllingPower}
   <!-- PP Control System Display -->
-  {@const controlData = calculatePPControlSegments(data)}
-  {@const startProgress = data.cycleStart?.startProgress || controlData.startProgress}
-  {@const startBar = data.cycleStart?.startBar || controlData.startBar}
-  {@const startTier = data.cycleStart?.startTier || controlData.startTier}
-  {@const cpDiff = (data.powerStateReinforcement ?? 0) - (data.powerStateUndermining ?? 0)}
-  {@const correctedSegmentProgress = getCorrectedSegmentProgress(controlData.totalCP, startTier)}
+  {const controlData = $derived(calculatePPControlSegments(data))}
+  {const startProgress = $derived(data.cycleStart?.startProgress || controlData.startProgress)}
+  {const startBar = $derived(data.cycleStart?.startBar || controlData.startBar)}
+  {const startTier = $derived(data.cycleStart?.startTier || controlData.startTier)}
+  {const cpDiff = $derived((data.powerStateReinforcement ?? 0) - (data.powerStateUndermining ?? 0))}
+  {const correctedSegmentProgress = $derived(getCorrectedSegmentProgress(controlData.totalCP, startTier))}
   <h3 style:color={Powers[data.controllingPower].color}>
     {data.controllingPower}
   </h3>
@@ -146,8 +146,8 @@
   </div>
 {:else if data?.powerConflictProgress}
   <!-- PP Acquisition / Contested System Display -->
-  {@const sorted = data.powerConflictProgress.sort((a, b) => b.progress - a.progress)}
-  {@const normalize = Math.max(sorted[0]?.progress ?? 1, 1)}
+  {const sorted = $derived(data.powerConflictProgress.sort((a, b) => b.progress - a.progress))}
+  {const normalize = $derived(Math.max(sorted[0]?.progress ?? 1, 1))}
   <h3>Acquisition System</h3>
   {#if sorted.length >= 2 && sorted[1].progress >= 0.3}
     <p class="text-yellow-400">
@@ -156,8 +156,8 @@
   {/if}
   <div class="mb-2 flex flex-col gap-2">
     {#each sorted as acqPower, index (acqPower.power)}
-      {@const powerColor = Powers[acqPower.power].color}
-      {@const normalizedProgress = (acqPower.progress / normalize) * 100}
+      {const powerColor = $derived(Powers[acqPower.power].color)}
+      {const normalizedProgress = $derived((acqPower.progress / normalize) * 100)}
       <div>
         <b>{index + 1}.</b>
         <b style:color={powerColor}>{acqPower.power}:</b>
@@ -168,7 +168,9 @@
         style={`background: linear-gradient(90deg, ${powerColor}, ${powerColor} ${normalizedProgress}%, var(--color-zinc-700) ${normalizedProgress}%`}
       >
         {#if data.powerConflictCycleStart !== undefined}
-          {@const acqStart = data.powerConflictCycleStart.find((x) => x.power === acqPower.power)?.progress ?? 0}
+          {const acqStart = $derived(
+            data.powerConflictCycleStart.find((x) => x.power === acqPower.power)?.progress ?? 0,
+          )}
           <div class="absolute top-0 overflow-visible" style:left={`${(acqStart / normalize) * 100}%`}>
             <Tooltip>
               {#snippet tooltip()}
@@ -202,8 +204,8 @@
 
 {#snippet ppLastUpdate(ppInfo: SpanshDumpPPData | null)}
   {#if ppInfo && ppInfo.date}
-    {@const date = new Date(ppInfo.date)}
-    {@const lastTick = getLastPPTickDate()}
+    {const date = $derived(new Date(ppInfo.date))}
+    {const lastTick = $derived(getLastPPTickDate())}
     <p>
       <i>
         Last Update:<br />

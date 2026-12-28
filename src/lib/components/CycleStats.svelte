@@ -269,75 +269,77 @@
       <h3>{displayChart} in Cycle 2.{stats.cycle}</h3>
       <div class="relative m-auto mt-4 h-120 max-w-(--breakpoint-lg)">
         {#if displayChart === "Activity"}
-          {@const chartData = (
-            [
-              // Last column is for sort hacking to make excess appear after main
+          {const chartData = $derived(
+            (
               [
-                "Reinforcement",
-                "#00a5ff",
-                stats.allPowerStats?.reinfCPNoWaste
-                  ? stats.allPowerStats.reinfCPNoWaste
-                  : (stats.allPowerStats?.reinfCP ?? 0),
-                stats.allPowerStats?.reinfCPNoWaste
-                  ? stats.allPowerStats.reinfCPNoWaste
-                  : (stats.allPowerStats?.reinfCP ?? 0),
-              ],
-              [
-                "Excess Reinforcement",
-                "#7fd2ff",
-                !noWaste && stats.allPowerStats?.reinfCPNoWaste && stats.allPowerStats.reinfCP
-                  ? stats.allPowerStats.reinfCP - stats.allPowerStats.reinfCPNoWaste
-                  : 0,
-                stats.allPowerStats?.reinfCPNoWaste
-                  ? stats.allPowerStats.reinfCPNoWaste - 1
-                  : (stats.allPowerStats?.reinfCP ?? 0),
-              ],
-              [
-                "Undermining",
-                "#ff3632",
-                stats.allPowerStats?.umCPNoDecayNoWaste
-                  ? stats.allPowerStats.umCPNoDecayNoWaste
-                  : (stats.allPowerStats?.umCPNoDecay ?? 0),
-                stats.allPowerStats?.umCPNoDecayNoWaste
-                  ? stats.allPowerStats.umCPNoDecayNoWaste
-                  : (stats.allPowerStats?.umCPNoDecay ?? 0),
-              ],
-              [
-                "Excess Undermining",
-                "#ff817f",
-                !noWaste && stats.allPowerStats?.umCPNoDecayNoWaste && stats.allPowerStats.umCPNoDecay
-                  ? stats.allPowerStats.umCPNoDecay - stats.allPowerStats.umCPNoDecayNoWaste
-                  : 0,
-                stats.allPowerStats?.umCPNoDecayNoWaste
-                  ? stats.allPowerStats.umCPNoDecayNoWaste - 1
-                  : (stats.allPowerStats?.umCPNoDecay ?? 0),
-              ],
-              [
-                "Acquisition",
-                "#aaaaaa",
-                stats.allPowerStats?.cycleAcquisitionCPNoWaste
-                  ? stats.allPowerStats.cycleAcquisitionCPNoWaste
-                  : (stats.allPowerStats?.cycleAcquisitionCP ?? 0),
-                stats.allPowerStats?.cycleAcquisitionCPNoWaste
-                  ? stats.allPowerStats.cycleAcquisitionCPNoWaste
-                  : (stats.allPowerStats?.cycleAcquisitionCP ?? 0),
-              ],
-              [
-                "Excess Acquisition",
-                "#dddddd",
-                !noWaste && stats.allPowerStats?.cycleAcquisitionCPNoWaste && stats.allPowerStats.cycleAcquisitionCP
-                  ? stats.allPowerStats.cycleAcquisitionCP - stats.allPowerStats.cycleAcquisitionCPNoWaste
-                  : 0,
-                stats.allPowerStats?.cycleAcquisitionCPNoWaste
-                  ? stats.allPowerStats.cycleAcquisitionCPNoWaste - 1
-                  : (stats.allPowerStats?.cycleAcquisitionCP ?? 0),
-              ],
-            ] as const
-          )
-            .filter((x) => x[2] > 0)
-            .toSorted((a, b) => b[3] - a[3])}
+                // Last column is for sort hacking to make excess appear after main
+                [
+                  "Reinforcement",
+                  "#00a5ff",
+                  stats.allPowerStats?.reinfCPNoWaste
+                    ? stats.allPowerStats.reinfCPNoWaste
+                    : (stats.allPowerStats?.reinfCP ?? 0),
+                  stats.allPowerStats?.reinfCPNoWaste
+                    ? stats.allPowerStats.reinfCPNoWaste
+                    : (stats.allPowerStats?.reinfCP ?? 0),
+                ],
+                [
+                  "Excess Reinforcement",
+                  "#7fd2ff",
+                  !noWaste && stats.allPowerStats?.reinfCPNoWaste && stats.allPowerStats.reinfCP
+                    ? stats.allPowerStats.reinfCP - stats.allPowerStats.reinfCPNoWaste
+                    : 0,
+                  stats.allPowerStats?.reinfCPNoWaste
+                    ? stats.allPowerStats.reinfCPNoWaste - 1
+                    : (stats.allPowerStats?.reinfCP ?? 0),
+                ],
+                [
+                  "Undermining",
+                  "#ff3632",
+                  stats.allPowerStats?.umCPNoDecayNoWaste
+                    ? stats.allPowerStats.umCPNoDecayNoWaste
+                    : (stats.allPowerStats?.umCPNoDecay ?? 0),
+                  stats.allPowerStats?.umCPNoDecayNoWaste
+                    ? stats.allPowerStats.umCPNoDecayNoWaste
+                    : (stats.allPowerStats?.umCPNoDecay ?? 0),
+                ],
+                [
+                  "Excess Undermining",
+                  "#ff817f",
+                  !noWaste && stats.allPowerStats?.umCPNoDecayNoWaste && stats.allPowerStats.umCPNoDecay
+                    ? stats.allPowerStats.umCPNoDecay - stats.allPowerStats.umCPNoDecayNoWaste
+                    : 0,
+                  stats.allPowerStats?.umCPNoDecayNoWaste
+                    ? stats.allPowerStats.umCPNoDecayNoWaste - 1
+                    : (stats.allPowerStats?.umCPNoDecay ?? 0),
+                ],
+                [
+                  "Acquisition",
+                  "#aaaaaa",
+                  stats.allPowerStats?.cycleAcquisitionCPNoWaste
+                    ? stats.allPowerStats.cycleAcquisitionCPNoWaste
+                    : (stats.allPowerStats?.cycleAcquisitionCP ?? 0),
+                  stats.allPowerStats?.cycleAcquisitionCPNoWaste
+                    ? stats.allPowerStats.cycleAcquisitionCPNoWaste
+                    : (stats.allPowerStats?.cycleAcquisitionCP ?? 0),
+                ],
+                [
+                  "Excess Acquisition",
+                  "#dddddd",
+                  !noWaste && stats.allPowerStats?.cycleAcquisitionCPNoWaste && stats.allPowerStats.cycleAcquisitionCP
+                    ? stats.allPowerStats.cycleAcquisitionCP - stats.allPowerStats.cycleAcquisitionCPNoWaste
+                    : 0,
+                  stats.allPowerStats?.cycleAcquisitionCPNoWaste
+                    ? stats.allPowerStats.cycleAcquisitionCPNoWaste - 1
+                    : (stats.allPowerStats?.cycleAcquisitionCP ?? 0),
+                ],
+              ] as const
+            )
+              .filter((x) => x[2] > 0)
+              .toSorted((a, b) => b[3] - a[3]),
+          )}
 
-          {@const activityLabelThreshold = 0.05 * chartData.reduce((sum, x) => sum + x[2], 0)}
+          {const activityLabelThreshold = $derived(0.05 * chartData.reduce((sum, x) => sum + x[2], 0))}
           <Chart
             type="pie"
             legend={true}
@@ -364,17 +366,19 @@
             }}
           />
         {:else if displayChart === "Reinforcement"}
-          {@const chartData = Object.entries(stats.powerStats ?? [])
-            .map(
-              (x) =>
-                [
-                  x[0],
-                  Powers[x[0]].color,
-                  x[1]?.reinfCPNoWaste ? x[1].reinfCPNoWaste : (x[1]?.reinfCP ?? 0),
-                  !noWaste && x[1]?.reinfCPNoWaste ? (x[1]?.reinfCP ?? 0) - (x[1]?.reinfCPNoWaste ?? 0) : 0,
-                ] as const,
-            )
-            .toSorted((a, b) => b[2] + b[3] - a[2] - a[3])}
+          {const chartData = $derived(
+            Object.entries(stats.powerStats ?? [])
+              .map(
+                (x) =>
+                  [
+                    x[0],
+                    Powers[x[0]].color,
+                    x[1]?.reinfCPNoWaste ? x[1].reinfCPNoWaste : (x[1]?.reinfCP ?? 0),
+                    !noWaste && x[1]?.reinfCPNoWaste ? (x[1]?.reinfCP ?? 0) - (x[1]?.reinfCPNoWaste ?? 0) : 0,
+                  ] as const,
+              )
+              .toSorted((a, b) => b[2] + b[3] - a[2] - a[3]),
+          )}
           <Chart
             type="bar"
             stack={true}
@@ -398,17 +402,21 @@
             }}
           />
         {:else if displayChart === "Undermining"}
-          {@const chartData = Object.entries(stats.powerStats ?? [])
-            .map(
-              (x) =>
-                [
-                  x[0],
-                  Powers[x[0]].color,
-                  x[1]?.umCPNoDecayNoWaste ? x[1].umCPNoDecayNoWaste : (x[1]?.umCPNoDecay ?? 0),
-                  !noWaste && x[1]?.umCPNoDecayNoWaste ? (x[1]?.umCPNoDecay ?? 0) - (x[1]?.umCPNoDecayNoWaste ?? 0) : 0,
-                ] as const,
-            )
-            .toSorted((a, b) => b[2] + b[3] - a[2] - a[3])}
+          {const chartData = $derived(
+            Object.entries(stats.powerStats ?? [])
+              .map(
+                (x) =>
+                  [
+                    x[0],
+                    Powers[x[0]].color,
+                    x[1]?.umCPNoDecayNoWaste ? x[1].umCPNoDecayNoWaste : (x[1]?.umCPNoDecay ?? 0),
+                    !noWaste && x[1]?.umCPNoDecayNoWaste
+                      ? (x[1]?.umCPNoDecay ?? 0) - (x[1]?.umCPNoDecayNoWaste ?? 0)
+                      : 0,
+                  ] as const,
+              )
+              .toSorted((a, b) => b[2] + b[3] - a[2] - a[3]),
+          )}
           <Chart
             type="bar"
             stack={true}
@@ -432,20 +440,22 @@
             }}
           />
         {:else if displayChart === "Acquisition"}
-          {@const chartData = Object.entries(stats.powerStats ?? [])
-            .map(
-              (x) =>
-                [
-                  x[0],
-                  Powers[x[0]].color,
-                  x[1]?.cycleAcquisitionCPNoWaste ? x[1].cycleAcquisitionCPNoWaste : (x[1]?.cycleAcquisitionCP ?? 0),
+          {const chartData = $derived(
+            Object.entries(stats.powerStats ?? [])
+              .map(
+                (x) =>
+                  [
+                    x[0],
+                    Powers[x[0]].color,
+                    x[1]?.cycleAcquisitionCPNoWaste ? x[1].cycleAcquisitionCPNoWaste : (x[1]?.cycleAcquisitionCP ?? 0),
 
-                  !noWaste && x[1]?.cycleAcquisitionCPNoWaste
-                    ? (x[1]?.cycleAcquisitionCP ?? 0) - (x[1]?.cycleAcquisitionCPNoWaste ?? 0)
-                    : 0,
-                ] as const,
-            )
-            .toSorted((a, b) => b[2] + b[3] - a[2] - a[3])}
+                    !noWaste && x[1]?.cycleAcquisitionCPNoWaste
+                      ? (x[1]?.cycleAcquisitionCP ?? 0) - (x[1]?.cycleAcquisitionCPNoWaste ?? 0)
+                      : 0,
+                  ] as const,
+              )
+              .toSorted((a, b) => b[2] + b[3] - a[2] - a[3]),
+          )}
           <Chart
             type="bar"
             stack={true}
@@ -469,9 +479,11 @@
             }}
           />
         {:else if displayChart === "Expected Acquisitions"}
-          {@const chartData = Object.entries(stats.powerStats ?? [])
-            .map((x) => [x[0], Powers[x[0]].color, x[1]?.expectedAcquisitions ?? 0] as const)
-            .toSorted((a, b) => b[2] - a[2])}
+          {const chartData = $derived(
+            Object.entries(stats.powerStats ?? [])
+              .map((x) => [x[0], Powers[x[0]].color, x[1]?.expectedAcquisitions ?? 0] as const)
+              .toSorted((a, b) => b[2] - a[2]),
+          )}
           <Chart
             type="bar"
             data={{
@@ -485,9 +497,11 @@
             }}
           />
         {:else if displayChart === "Population"}
-          {@const chartData = Object.entries(stats.powerStats ?? [])
-            .map((x) => [x[0], Powers[x[0]].color, x[1]?.population ?? 0] as const)
-            .toSorted((a, b) => b[2] - a[2])}
+          {const chartData = $derived(
+            Object.entries(stats.powerStats ?? [])
+              .map((x) => [x[0], Powers[x[0]].color, x[1]?.population ?? 0] as const)
+              .toSorted((a, b) => b[2] - a[2]),
+          )}
           <Chart
             type="bar"
             data={{

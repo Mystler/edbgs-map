@@ -224,9 +224,9 @@
     <div class="flex items-start">
       <div class="flex w-full flex-col gap-2">
         {#each filteredEntries.slice(0, displayEntriesCount) as snipe (snipe.id)}
-          {@const oldData = snipe.old_dump ? (JSON.parse(snipe.old_dump) as SpanshDumpPPData) : null}
-          {@const newData = JSON.parse(snipe.new_dump) as SpanshDumpPPData}
-          {@const lastUpdate = new Date(newData.date)}
+          {const oldData = $derived(snipe.old_dump ? (JSON.parse(snipe.old_dump) as SpanshDumpPPData) : null)}
+          {const newData = $derived(JSON.parse(snipe.new_dump) as SpanshDumpPPData)}
+          {const lastUpdate = $derived(new Date(newData.date))}
           <button
             type="button"
             onclick={() => {

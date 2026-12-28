@@ -60,7 +60,7 @@
 </script>
 
 {#snippet HUDInfo()}
-  {@const distance = CurrentMeasurement.getDistance()}
+  {const distance = $derived(CurrentMeasurement.getDistance())}
   {#if distance > 0}
     <div transition:fade>
       {CurrentMeasurement.A} &mdash; {CurrentMeasurement.B}: {distance.toFixed(2)} Ly
