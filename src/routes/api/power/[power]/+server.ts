@@ -1,10 +1,10 @@
+import type { RequestEvent } from "./$types";
 import { getAllCacheMatching, getCache, setTimedCache } from "#lib/server/ValkeyCache.js";
 import { fetchPowerSystems, type SpanshDumpPPData, type SpanshSystem } from "#lib/SpanshAPI.js";
 
-export async function GET({ params, setHeaders }) {
-  setHeaders({
-    "cache-control": "max-age=3600",
-  });
+export async function GET({ params, setHeaders }: RequestEvent): Promise<Response> {
+  setHeaders({ "cache-control": "max-age=3600" });
+
   const cachedResult = await getCache(`edbgs-map:power:${params.power}`);
   if (cachedResult) {
     const systems: SpanshSystem[] = JSON.parse(cachedResult);
@@ -16,6 +16,7 @@ export async function GET({ params, setHeaders }) {
           "edbgs-map:pp-alert:*",
           (x) => x.controllingPower === params.power && x.x !== undefined && x.y !== undefined && x.z !== undefined,
         )) ?? [];
+
       // Convert to SpanshSystems for map
       const systems: SpanshSystem[] = systemsCache.map<SpanshSystem>((x) => {
         return {

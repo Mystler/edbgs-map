@@ -1,10 +1,10 @@
+import type { RequestEvent } from "./$types";
 import { getCache, setTimedCache } from "#lib/server/ValkeyCache.js";
 import { fetchSystemPPData, type SpanshDumpPPData } from "#lib/SpanshAPI.js";
 
-export async function GET({ params, setHeaders }) {
-  setHeaders({
-    "cache-control": "max-age=900",
-  });
+export async function GET({ params, setHeaders }: RequestEvent): Promise<Response> {
+  setHeaders({ "cache-control": "max-age=900" });
+
   const id64 = parseInt(params.id64);
   // Check if we have a result cached from our EDDN listener
   const ownSystemCache = await getCache(`edbgs-map:pp-alert:${id64}`);

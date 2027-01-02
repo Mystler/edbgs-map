@@ -1,7 +1,8 @@
+import type { PageServerLoadEvent } from "./$types";
 import { dbGetAll } from "#lib/server/DB.js";
 import { error } from "@sveltejs/kit";
 
-export async function load({ depends, url }) {
+export async function load({ depends, url }: PageServerLoadEvent) {
   depends("app:pp-snipes");
 
   let query = "SELECT * FROM snipe_history ORDER BY id DESC LIMIT 500";

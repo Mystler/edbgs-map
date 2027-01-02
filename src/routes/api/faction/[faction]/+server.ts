@@ -1,10 +1,10 @@
+import type { RequestEvent } from "./$types";
 import { getCache, setTimedCache } from "#lib/server/ValkeyCache.js";
 import { fetchFactionSystems, type SpanshSystem } from "#lib/SpanshAPI.js";
 
-export async function GET({ params, setHeaders }) {
-  setHeaders({
-    "cache-control": "max-age=3600",
-  });
+export async function GET({ params, setHeaders }: RequestEvent): Promise<Response> {
+  setHeaders({ "cache-control": "max-age=3600" });
+
   const cachedResult = await getCache(`edbgs-map:faction:${params.faction}`);
   let systems: SpanshSystem[];
   if (cachedResult) {
